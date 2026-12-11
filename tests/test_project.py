@@ -114,3 +114,38 @@ def test_ask_ai_sends_the_question_and_returns_the_answer():
 
 def test_ask_ai_without_a_key_does_not_crash():
     assert "No API key" in ask_ai("hi", pd.DataFrame({"x": [1]}))
+
+
+# ---- DataFetcher (no network: fake API data) --------------------------------
+
+from fetch_data import DataFetcher
+
+FAKE_REPOS = [
+    {"name": "cpython", "language": "Python", "stargazers_count": 70000, "forks": 30000,
+     "open_issues": 9000, "created_at": "2017-02-10T19:23:51Z", "owner": {"login": "python"}},
+    {"name": "no-language", "language": None, "stargazers_count": 5, "forks": 1,
+     "open_issues": 0, "created_at": "2020-01-01T00:00:00Z", "owner": {"login": "python"}},
+]
+
+
+def test_fetcher_tidies_the_table():
+    fetcher = DataFetcher("http://example.invalid", {})
+    fetcher.make_table(FAKE_REPOS)
+    fetcher.tidy_data()
+    assert list(fetcher.table.columns) == ["name", "language", "stars", "forks", "open_issues", "created"]
+    assert len(fetcher.table) == 1                      # the row with no language is dropped
+    assert fetcher.table.iloc[0]["created"] == "2017-02-10"
+
+
+def test_fetcher_saves_a_csv(tmp_path):
+    fetcher = DataFetcher("http://example.invalid", {})
+    fetcher.make_table(FAKE_REPOS)
+    fetcher.tidy_data()
+    fetcher.save_data(tmp_path / "DATA" / "raw.csv")
+    assert len(pd.read_csv(tmp_path / "DATA" / "raw.csv")) == 1
+
+
+def test_fetcher_returns_false_when_the_api_fails(tmp_path):
+    fetcher = DataFetcher("http://localhost:1/nothing-here", {})
+    assert fetcher.run(tmp_path / "raw.csv") is False
+    assert not (tmp_path / "raw.csv").exists()
