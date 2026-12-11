@@ -19,7 +19,16 @@ To use the Ask AI page, copy `.streamlit/secrets.toml.example` to `.streamlit/se
 
 | File | Job |
 |---|---|
-| `fetch_data.py` | gets the data from the API |
+| `fetch_data.py` | the `DataFetcher` class: gets the data from the API and saves `DATA/raw.csv` |
 | `load_data.py` | copies it into the database |
 | `main.py`, `pages/` | the Streamlit app |
 | `app_model/` | the code: database, users, data, login state, AI |
+| `tests/` | automatic checks |
+
+## Tests
+
+```
+python -m pytest
+```
+
+14 tests check register and login, password hashing, adding, editing, deleting and searching rows, blocked unknown columns, the AI helper (with a fake client) and the `DataFetcher` class. They need no internet and no API key.
