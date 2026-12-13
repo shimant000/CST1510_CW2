@@ -9,22 +9,24 @@ from pathlib import Path
 import pandas as pd
 import requests
 
-# ---- Settings: the only part you change for your own data ----------------
-
+# Settings
 URL = "https://api.github.com/orgs/python/repos"
 PARAMS = {"per_page": 100}
-RECORDS_KEY = None                # the key that holds the list of records (None if the reply is already a list)
+RECORDS_KEY = None        # GitHub sends a plain list, so there is no key to look inside
 
-RENAME = {                        # ugly column name -> short column name
+RENAME = {
     "stargazers_count": "stars",
     "created_at": "created",
 }
-KEEP = ["name", "language", "stars", "forks", "open_issues", "created"]   # the columns you want
-MUST_HAVE = ["language"]          # drop any row that is empty in these columns
+KEEP = ["name", "language", "stars", "forks", "open_issues", "created"]
+MUST_HAVE = ["language"]  # rows with no language are dropped
 
-RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"
+RAW_FILE = Path(__file__).parent / "DATA" / "raw.csv"   # DATA folder next to this file
 
-# ---- The class ----------------------------------------------------------------
+
+def short_date(text):
+    """Keep only the date part: "2010-08-31T12:00:00Z" -> "2010-08-31"."""
+    return text[:10]
 
 
 class DataFetcher:
@@ -50,12 +52,12 @@ class DataFetcher:
     def make_table(self, data):
         """Turn the JSON reply into a pandas table and keep it in self.table."""
         records = data[self.records_key] if self.records_key else data
-        self.table = pd.json_normalize(records, sep="_")   # nested {"a": {"b": 1}} becomes column a_b
+        self.table = pd.json_normalize(records, sep="_")   # nested data like owner.login becomes owner_login
 
     def tidy_data(self):
         """Rename, keep and clean the columns of self.table."""
         df = self.table.rename(columns=RENAME)
-        df["created"] = df["created"].str[:10]          # "2010-08-31T12:00:00Z" -> "2010-08-31"
+        df["created"] = df["created"].apply(short_date)
         df = df[KEEP]
         self.table = df.dropna(subset=MUST_HAVE)
 

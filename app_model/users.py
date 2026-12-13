@@ -25,7 +25,7 @@ def is_valid_hash(password, hashed):
     return bcrypt.checkpw(password.encode("utf-8"), hashed.encode("utf-8"))
 
 
-# ---- SQL: create, read, update, delete -------------------------------------
+# ---- SQL: add a user and find a user ----------------------------------------
 
 def add_user(conn, username, password_hash, role="user"):
     """INSERT one user. Raises sqlite3.IntegrityError if the username is taken."""
@@ -42,27 +42,6 @@ def get_user(conn, username):
     cur = conn.cursor()
     cur.execute("SELECT * FROM users WHERE username = ?", (username,))
     return cur.fetchone()
-
-
-def get_all_users(conn):
-    """SELECT every user."""
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM users")
-    return cur.fetchall()
-
-
-def update_role(conn, username, new_role):
-    """UPDATE one user's role."""
-    cur = conn.cursor()
-    cur.execute("UPDATE users SET role = ? WHERE username = ?", (new_role, username))
-    conn.commit()
-
-
-def delete_user(conn, username):
-    """DELETE one user. (Without the WHERE it would delete everybody!)"""
-    cur = conn.cursor()
-    cur.execute("DELETE FROM users WHERE username = ?", (username,))
-    conn.commit()
 
 
 # ---- register and log in (Week 9, now using the database) --------------------

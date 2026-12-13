@@ -1,8 +1,8 @@
 """
-records.py - Week 10: your API data, stored in the 'records' table.
+records.py - Week 10: my API data, stored in the 'records' table.
 
-The table is created from raw.csv, so its columns are whatever your data has.
-Each row can be found by its row_id (SQLite's built-in rowid).
+The table is made from raw.csv, so it has the same columns.
+Each row is found by its row_id (SQLite's built-in rowid).
 """
 
 import pandas as pd
@@ -30,12 +30,13 @@ def get_all_records(conn):
 
 
 def count_records(conn):
+    """How many rows the records table has."""
     cur = conn.cursor()
     cur.execute(f"SELECT COUNT(*) FROM {TABLE}")
     return cur.fetchone()[0]
 
 
-def _check_column(conn, column):
+def check_column(conn, column):
     """A ? can protect a value but not a column NAME, so names are checked against the real list."""
     if column not in get_columns(conn):
         raise ValueError(f"Unknown column: {column}")
@@ -43,17 +44,18 @@ def _check_column(conn, column):
 
 def search_records(conn, column, text):
     """Rows where a column contains some text."""
-    _check_column(conn, column)
+    check_column(conn, column)
     sql = f"SELECT rowid AS row_id, * FROM {TABLE} WHERE {column} LIKE ?"
     return pd.read_sql(sql, conn, params=(f"%{text}%",))
 
 
 def add_record(conn, values):
     """INSERT one row. 'values' is a dictionary {column: value}."""
-    for column in values:
-        _check_column(conn, column)
-    names = ", ".join(values)
-    marks = ", ".join("?" for _ in values)
+    columns = list(values.keys())
+    for column in columns:
+        check_column(conn, column)
+    names = ", ".join(columns)                 # "name, language, stars"
+    marks = ", ".join(["?"] * len(columns))    # "?, ?, ?"
     cur = conn.cursor()
     cur.execute(f"INSERT INTO {TABLE} ({names}) VALUES ({marks})", tuple(values.values()))
     conn.commit()
@@ -61,7 +63,7 @@ def add_record(conn, values):
 
 def update_record(conn, row_id, column, value):
     """UPDATE one value in one row. Returns how many rows changed (0 if the row_id does not exist)."""
-    _check_column(conn, column)
+    check_column(conn, column)
     cur = conn.cursor()
     cur.execute(f"UPDATE {TABLE} SET {column} = ? WHERE rowid = ?", (value, row_id))
     conn.commit()

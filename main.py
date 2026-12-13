@@ -21,7 +21,7 @@ st.title("Python Repo Watch")
 
 if st.session_state["logged_in"]:
     st.success(f"You are logged in as {st.session_state['username']}.")
-    st.write("Use the menu on the left: **Data**, **Dashboard** and **Manage**.")
+    st.write("Use the menu on the left: **Data**, **Dashboard**, **Manage** and **Ask AI**.")
     if st.button("Log out"):
         log_out()
         st.rerun()

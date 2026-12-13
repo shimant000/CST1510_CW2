@@ -11,6 +11,7 @@ from app_model.db import connect_database
 from app_model.records import add_record, count_records, delete_record, get_all_records, search_records, update_record
 from app_model.schema import create_user_table
 from app_model.users import get_user, login_user, register_user
+from fetch_data import DataFetcher
 
 
 def make_db(tmp_path):
@@ -80,19 +81,34 @@ def test_unknown_column_is_blocked(tmp_path):
 
 # ---- AI (no network: a fake client stands in) -----------------------------------
 
+# The real reply is read as response.choices[0].message.content,
+# so these three small classes copy that shape.
+class FakeMessage:
+    def __init__(self):
+        self.content = "fake answer"
+
+
+class FakeChoice:
+    def __init__(self):
+        self.message = FakeMessage()
+
+
+class FakeResponse:
+    def __init__(self):
+        self.choices = [FakeChoice()]
+
+
 class FakeClient:
     """Pretends to be the AI client and remembers what it was sent."""
 
     def __init__(self):
         self.sent = None
-        self.chat = self
+        self.chat = self           # so client.chat.completions.create(...) works
         self.completions = self
 
-    def create(self, **kwargs):
-        self.sent = kwargs["messages"]
-        message = type("Message", (), {"content": "fake answer"})()
-        choice = type("Choice", (), {"message": message})()
-        return type("Response", (), {"choices": [choice]})()
+    def create(self, model, messages, temperature):
+        self.sent = messages
+        return FakeResponse()
 
 
 def test_summary_mentions_rows_and_columns():
@@ -117,8 +133,6 @@ def test_ask_ai_without_a_key_does_not_crash():
 
 
 # ---- DataFetcher (no network: fake API data) --------------------------------
-
-from fetch_data import DataFetcher
 
 FAKE_REPOS = [
     {"name": "cpython", "language": "Python", "stargazers_count": 70000, "forks": 30000,

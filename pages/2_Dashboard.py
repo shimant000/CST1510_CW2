@@ -22,7 +22,10 @@ if df.empty:
 
 # choose what to look at
 text_columns = list(df.select_dtypes(exclude="number").columns)
-number_columns = [c for c in df.select_dtypes("number").columns if c != "row_id"]
+number_columns = []
+for column in df.select_dtypes("number").columns:
+    if column != "row_id":
+        number_columns.append(column)
 
 category = st.sidebar.selectbox("Group by (text column)", text_columns)
 value = st.sidebar.selectbox("Measure (number column)", number_columns)
@@ -30,7 +33,8 @@ value = st.sidebar.selectbox("Measure (number column)", number_columns)
 # filter
 choices = sorted(df[category].dropna().unique())
 chosen = st.sidebar.multiselect(f"Show these {category} values", choices, default=choices)
-df = df[df[category].isin(chosen)].dropna(subset=[value])
+df = df[df[category].isin(chosen)]      # keep only the rows whose value was ticked
+df = df.dropna(subset=[value])          # and skip rows with no number to measure
 
 if df.empty:
     st.warning("No rows match these filters.")

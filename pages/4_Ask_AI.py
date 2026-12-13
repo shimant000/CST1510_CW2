@@ -61,10 +61,9 @@ if question:
         answer = ask_ai(question, df, api_key, st.session_state["chat"])
     with st.chat_message("assistant"):
         st.write(answer)
-    st.session_state["chat"] += [
-        {"role": "user", "content": question},
-        {"role": "assistant", "content": answer},
-    ]
+    # remember both messages so the AI sees the whole chat next time
+    st.session_state["chat"].append({"role": "user", "content": question})
+    st.session_state["chat"].append({"role": "assistant", "content": answer})
 
 if st.session_state["chat"] and st.button("Clear chat"):
     st.session_state["chat"] = []

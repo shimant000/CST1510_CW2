@@ -2,7 +2,6 @@
 pages/3_Manage.py - Week 11: add, edit and delete rows.
 """
 
-import pandas as pd
 import streamlit as st
 
 from app_model.db import connect_database
@@ -21,7 +20,7 @@ if df.empty:
     st.stop()
 
 columns = get_columns(conn)
-is_number = {c: pd.api.types.is_numeric_dtype(df[c]) for c in columns}
+number_columns = list(df.select_dtypes("number").columns)   # these get a number box
 
 add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
 
@@ -29,7 +28,7 @@ with add_tab:
     with st.form("add_form"):
         values = {}
         for column in columns:
-            if is_number[column]:
+            if column in number_columns:
                 values[column] = st.number_input(column, value=0.0)
             else:
                 values[column] = st.text_input(column)
@@ -40,7 +39,7 @@ with add_tab:
 with edit_tab:
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
     column = st.selectbox("Column to change", columns, key="edit_col")
-    if is_number[column]:
+    if column in number_columns:
         new_value = st.number_input("New value", value=0.0, key="edit_number")
     else:
         new_value = st.text_input("New value", key="edit_text")
