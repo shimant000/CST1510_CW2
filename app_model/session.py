@@ -1,32 +1,30 @@
 """
-session.py - Week 11: remember who is logged in. (st.session_state survives page reruns.)
+session.py - Week 11: remember who is logged in.
+st.session_state keeps its values when Streamlit reruns the page.
 """
 
 import streamlit as st
 
 
 def init_session():
-    """Make sure the three login values exist."""
+    """Set the login values the first time."""
     if "logged_in" not in st.session_state:
         st.session_state["logged_in"] = False
         st.session_state["username"] = ""
-        st.session_state["role"] = ""
 
 
-def log_in(username, role):
+def log_in(username):
     st.session_state["logged_in"] = True
     st.session_state["username"] = username
-    st.session_state["role"] = role
 
 
 def log_out():
     st.session_state["logged_in"] = False
     st.session_state["username"] = ""
-    st.session_state["role"] = ""
 
 
 def require_login():
-    """Put this at the top of every page that needs a login. Logged out? The page stops here."""
+    """Stop the page if nobody is logged in."""
     init_session()
     if not st.session_state["logged_in"]:
         st.warning("Please log in first: go to the Home page.")

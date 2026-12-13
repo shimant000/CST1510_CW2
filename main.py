@@ -1,5 +1,5 @@
 """
-main.py - Week 11: the home page. Register and log in here.
+main.py - Week 11: the home page, where you register and log in.
 
 Run it:  streamlit run main.py
 """
@@ -9,7 +9,7 @@ import streamlit as st
 from app_model.db import connect_database
 from app_model.schema import create_user_table
 from app_model.session import init_session, log_in, log_out
-from app_model.users import get_user, login_user, register_user
+from app_model.users import login_user, register_user
 
 st.set_page_config(page_title="Python Repo Watch", layout="wide")
 init_session()
@@ -36,8 +36,7 @@ else:
         if submitted:
             ok, message = login_user(conn, username, password)
             if ok:
-                user = get_user(conn, username.strip())
-                log_in(user[1], user[3])          # the username and role stored in the database
+                log_in(username.strip())
                 st.rerun()
             else:
                 st.error(message)

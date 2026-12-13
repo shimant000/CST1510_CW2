@@ -1,11 +1,11 @@
 """
-pages/3_Manage.py - Week 11: add, edit and delete rows.
+pages/3_Manage.py - Week 11: add, edit and delete repos.
 """
 
 import streamlit as st
 
 from app_model.db import connect_database
-from app_model.records import add_record, delete_record, get_all_records, get_columns, update_record
+from app_model.records import COLUMNS, add_record, delete_record, update_record
 from app_model.session import require_login
 
 st.set_page_config(page_title="Manage", layout="wide")
@@ -14,46 +14,40 @@ require_login()
 st.title("Manage the data")
 conn = connect_database()
 
-df = get_all_records(conn)
-if df.empty:
-    st.info("The database is empty. Run `python load_data.py` in the terminal first.")
-    st.stop()
+NUMBER_COLUMNS = ["stars", "forks", "open_issues"]
 
-columns = get_columns(conn)
-number_columns = list(df.select_dtypes("number").columns)   # these get a number box
-
-add_tab, edit_tab, delete_tab = st.tabs(["Add a row", "Edit a value", "Delete a row"])
+add_tab, edit_tab, delete_tab = st.tabs(["Add a repo", "Edit a value", "Delete a repo"])
 
 with add_tab:
     with st.form("add_form"):
-        values = {}
-        for column in columns:
-            if column in number_columns:
-                values[column] = st.number_input(column, value=0.0)
-            else:
-                values[column] = st.text_input(column)
-        if st.form_submit_button("Add row"):
-            add_record(conn, values)
-            st.success("Row added.")
+        name = st.text_input("Name")
+        language = st.text_input("Language")
+        stars = st.number_input("Stars", min_value=0, step=1)
+        forks = st.number_input("Forks", min_value=0, step=1)
+        open_issues = st.number_input("Open issues", min_value=0, step=1)
+        created = st.text_input("Created (YYYY-MM-DD)")
+        if st.form_submit_button("Add repo"):
+            add_record(conn, name, language, stars, forks, open_issues, created)
+            st.success("Repo added.")
 
 with edit_tab:
     row_id = st.number_input("row_id (shown on the Data page)", min_value=1, step=1, key="edit_id")
-    column = st.selectbox("Column to change", columns, key="edit_col")
-    if column in number_columns:
-        new_value = st.number_input("New value", value=0.0, key="edit_number")
+    column = st.selectbox("Column to change", COLUMNS)
+    if column in NUMBER_COLUMNS:
+        new_value = st.number_input("New value", min_value=0, step=1)
     else:
-        new_value = st.text_input("New value", key="edit_text")
+        new_value = st.text_input("New value")
     if st.button("Save change"):
-        if update_record(conn, int(row_id), column, new_value):
+        if update_record(conn, row_id, column, new_value):
             st.success("Updated.")
         else:
             st.error("No row has that id.")
 
 with delete_tab:
-    delete_id = st.number_input("row_id of the row to delete", min_value=1, step=1, key="delete_id")
-    sure = st.checkbox("Yes, delete it for good")
-    if st.button("Delete row", disabled=not sure):
-        if delete_record(conn, int(delete_id)):
+    delete_id = st.number_input("row_id of the repo to delete", min_value=1, step=1, key="delete_id")
+    sure = st.checkbox("Yes, delete it")
+    if st.button("Delete repo", disabled=not sure):
+        if delete_record(conn, delete_id):
             st.success("Deleted.")
         else:
             st.error("No row has that id.")
